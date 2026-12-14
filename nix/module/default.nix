@@ -13,7 +13,7 @@ let
 
   managed = cfg.settings != null;
 
-  defaultSettings = fromTOML (builtins.readFile ../../settings-defaults.toml);
+  defaultSettings = lib.importJSON ../../settings-defaults.json;
 
   # Read derivations (writeText etc.) as files, not as attrsets.
   userSettings =
@@ -141,7 +141,7 @@ in
         assertion = !managed || hotkeys.withoutId == [ ];
         message = ''
           programs.omniwm: some settings.hotkeys entries have no `id`: ${lib.concatStringsSep ", " hotkeys.withoutId}.
-          Hotkeys are matched to OmniWM's defaults by id; see settings-defaults.toml in the omniwm.nix flake for the known ids.'';
+          Hotkeys are matched to OmniWM's defaults by id; see settings-defaults.json in the omniwm.nix flake for the known ids.'';
       }
       {
         assertion = !managed || hotkeys.unknownIds == [ ];
@@ -149,7 +149,7 @@ in
           programs.omniwm: settings.hotkeys contains ids unknown to OmniWM ${
             cfg.package.version or "unknown"
           }: ${lib.concatStringsSep ", " hotkeys.unknownIds}.
-          OmniWM rejects the entire settings file when it contains unknown hotkey ids; see settings-defaults.toml in the omniwm.nix flake for the known ids, plus ids built from a workspace number or a name of letters, digits, `.`, `_` and `-`, such as `switchWorkspace.9` for workspace 10 and `openApp.<bundle id>`.'';
+          OmniWM rejects the entire settings file when it contains unknown hotkey ids; see settings-defaults.json in the omniwm.nix flake for the known ids, plus ids built from a workspace number or a name of letters, digits, `.`, `_` and `-`, such as `switchWorkspace.9` for workspace 10 and `openApp.<bundle id>`.'';
       }
       {
         assertion = !managed || preserved.paths == [ ] || cfg.mutableSettings;
@@ -163,7 +163,7 @@ in
           programs.omniwm: preserveSettings contains paths unknown to OmniWM ${
             cfg.package.version or "unknown"
           }: ${lib.concatStringsSep ", " preserved.unknown}.
-          See settings-defaults.toml in the omniwm.nix flake for the known keys.'';
+          See settings-defaults.json in the omniwm.nix flake for the known keys.'';
       }
       {
         assertion = !managed || preserved.declared == [ ];

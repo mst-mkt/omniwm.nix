@@ -1,7 +1,7 @@
 { lib }:
 
 let
-  # Hand-written from OmniWM's source, so recheck them whenever settings-defaults.toml is regenerated.
+  # Hand-written from OmniWM's source, so recheck them whenever settings-defaults.json is regenerated.
 
   # OmniWM's own migration renames these, but never runs because schemaVersion comes from the template.
   renamedHotkeyIds = {
