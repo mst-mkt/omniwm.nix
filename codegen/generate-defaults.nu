@@ -2,7 +2,7 @@
 
 const script_dir = path self .
 const root = path self ..
-const out = $root | path join "settings-defaults.toml"
+const out = $root | path join "settings-defaults.json"
 const repo_url = "https://github.com/OmniNull/OmniWM"
 
 def swiftly-bin [] {
@@ -36,13 +36,13 @@ def "main prepare" [work: path] {
   ./Scripts/swift-toolchain.sh
 }
 
-# Runs the injected test against a checkout made by `prepare` and writes settings-defaults.toml.
+# Runs the injected test against a checkout made by `prepare` and writes settings-defaults.json.
 def "main build" [work: path] {
   let work = $work | path expand
   let version = omniwm-version
   let checkout = $work | path join "OmniWM"
-  let generated = $work | path join "settings-defaults.toml"
-  print $"generating defaults template for OmniWM v($version)"
+  let generated = $work | path join "settings-defaults.json"
+  print $"generating defaults for OmniWM v($version)"
 
   cd $checkout
   # `swift test --filter` still compiles every test, so remove upstream's.
@@ -60,18 +60,12 @@ def "main build" [work: path] {
     swift test --filter GenerateDefaultsTemplateTests
   }
 
-  [
-    $"# Generated from OmniWM v($version) by codegen/generate-defaults.nu"
-    (open --raw $generated)
-  ]
-  | str join "\n"
-  | save --force $out
+  open --raw $generated | $in + "\n" | save --force $out
 
   print $"wrote ($out)"
 }
 
-# Regenerates settings-defaults.toml by building upstream at the packaged tag and running an injected test.
-# The output is byte-identical to OmniWM's first-launch settings.toml, plus a version header line.
+# Regenerates settings-defaults.json by building upstream at the packaged tag and running an injected test.
 # Runs `prepare` and `build` in a temporary directory; CI calls them as separate steps.
 def main [] {
   let work = mktemp --directory

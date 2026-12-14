@@ -270,10 +270,10 @@ Feedback from real users is welcome. Please file it as an [issue](https://github
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nix run ./dev#format`            | Format.                                                                                                                                                  |
 | `nix run ./dev#test`              | Nix and nushell tests.                                                                                                                                   |
-| `nix run ./dev#generate-defaults` | Regenerate `settings-defaults.toml`. Needs a Mac that meets OmniWM's [build requirements](https://github.com/OmniNull/OmniWM/blob/main/CONTRIBUTING.md). |
+| `nix run ./dev#generate-defaults` | Regenerate `settings-defaults.json`. Needs a Mac that meets OmniWM's [build requirements](https://github.com/OmniNull/OmniWM/blob/main/CONTRIBUTING.md). |
 | `nix flake check ./dev`           | Format check and tests, as CI runs them.                                                                                                                 |
 
-`settings-defaults.toml` is the `settings.toml` that OmniWM writes on first launch. [codegen/generate-defaults.nu](./codegen/generate-defaults.nu) generates it from the upstream sources at the packaged tag. The Update workflow bumps the version and regenerates the file daily, so neither needs to be done by hand.
+`settings-defaults.json` is OmniWM's default settings as JSON. [codegen/generate-defaults.nu](./codegen/generate-defaults.nu) generates it from the upstream sources at the packaged tag. The Update workflow bumps the version and regenerates the file daily, so neither needs to be done by hand.
 
 ## Acknowledgements
 
@@ -288,4 +288,5 @@ Parts of this flake draw on the following configurations.
 - [MIT](./LICENSE), unless noted below
 - GPL-2.0-only for the files derived from the [OmniWM](https://github.com/OmniNull/OmniWM) sources
   - `settings-defaults.toml`
+  - `settings-defaults.json`
   - `codegen/GenerateDefaultsTemplateTests.swift`

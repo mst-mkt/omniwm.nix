@@ -12,7 +12,9 @@ final class GenerateDefaultsTemplateTests: XCTestCase {
     guard let outPath = ProcessInfo.processInfo.environment["OMNIWM_DEFAULTS_OUT"] else {
       throw XCTSkip("OMNIWM_DEFAULTS_OUT is not set; template generation was not requested.")
     }
-    let data = try SettingsTOMLCodec.encode(SettingsExport.defaults())
-    try data.write(to: URL(fileURLWithPath: outPath))
+    let model = SettingsFileModel(export: SettingsExport.defaults())
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    try encoder.encode(model).write(to: URL(fileURLWithPath: outPath))
   }
 }

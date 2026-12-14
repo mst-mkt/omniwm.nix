@@ -49,6 +49,8 @@
             swift-format.enable = true;
             nuten.enable = true;
           };
+
+          settings.global.excludes = [ "settings-defaults.json" ];
         }
       );
 
@@ -125,7 +127,7 @@
 
           format = app "Format the repository" treefmtEval.${system}.config.build.wrapper;
 
-          generate-defaults = app "Regenerate settings-defaults.toml (macOS only)" (
+          generate-defaults = app "Regenerate settings-defaults.json (macOS only)" (
             pkgs.writeShellApplication {
               name = "omniwm-generate-defaults";
               runtimeInputs = [ pkgs.nushell ];
