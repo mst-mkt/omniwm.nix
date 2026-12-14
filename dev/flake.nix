@@ -49,6 +49,8 @@
             swift-format.enable = true;
             nuten.enable = true;
           };
+
+          settings.global.excludes = [ "settings-defaults.json" ];
         }
       );
 
