@@ -1,0 +1,56 @@
+name: Generate
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/generate.yaml"
+      - "codegen/**"
+      - "nix/package.nix"
+      - "settings-defaults.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31.11.3
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            access-tokens = github.com=${{ github.token }}
+      - name: Read the packaged version
+        id: version
+        run: echo "version=$(nix eval --raw .#packages.aarch64-darwin.omniwm.version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.swiftly
+            ~/Library/Developer/Toolchains
+          key: swift-toolchain-${{ runner.os }}-${{ runner.arch }}-omniwm-${{ steps.version.outputs.version }}
+      - name: Prepare the upstream checkout
+        run: nix run --inputs-from . nixpkgs#nushell -- codegen/generate-defaults.nu prepare "$RUNNER_TEMP/omniwm"
+      - name: Generate settings defaults
+        run: nix run --inputs-from . nixpkgs#nushell -- codegen/generate-defaults.nu build "$RUNNER_TEMP/omniwm"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: settings-defaults
+          path: settings-defaults.json
+      - name: Check that settings-defaults.json is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- settings-defaults.json)" ]; then
+            git diff -- settings-defaults.json
+            echo "::error file=settings-defaults.json::settings-defaults.json is out of date; commit the generated file from the settings-defaults artifact."
+            exit 1
+          fi

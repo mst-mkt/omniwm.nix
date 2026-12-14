@@ -10,6 +10,11 @@ workflows:
     '.github/workflows/check.yaml':
         - 'actions/checkout@v7.0.1'
         - 'cachix/install-nix-action@v31.11.3'
+    '.github/workflows/generate.yaml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'cachix/install-nix-action@v31.11.3'
     '.github/workflows/update.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
