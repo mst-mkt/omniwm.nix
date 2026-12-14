@@ -8,7 +8,7 @@
 
 let
   cfg = config.programs.omniwm;
-  tomlFormat = pkgs.formats.toml { };
+  luauFormat = pkgs.formats.lua { };
   settingsLib = import ./settings.nix { inherit lib; };
 
   managed = cfg.settings != null;
@@ -27,7 +27,7 @@ let
   hotkeys = settingsLib.hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ]);
   mergedSettings = settingsLib.merge defaultSettings userSettings;
 
-  settingsFile = tomlFormat.generate "omniwm-settings.toml" mergedSettings;
+  settingsFile = luauFormat.generate "omniwm-settings.luau" mergedSettings;
   # Given a .toml file, nushell's `to toml` edits that file instead of writing the record afresh, and keeps its spacing (`[[monitorGapOverrides ]]`).
   settingsJson = pkgs.writeText "omniwm-settings.json" (builtins.toJSON mergedSettings);
   deploySettings = pkgs.writers.writeNu "omniwm-deploy-settings" ../../scripts/deploy-settings.nu;
@@ -49,7 +49,7 @@ in
     };
 
     settings = lib.mkOption {
-      type = with lib.types; nullOr (either path (attrsOf tomlFormat.type));
+      type = with lib.types; nullOr (either path (attrsOf luauFormat.type));
       default = null;
       example = lib.literalExpression ''
         {
@@ -68,9 +68,9 @@ in
         }
       '';
       description = ''
-        OmniWM settings written to {file}`$XDG_CONFIG_HOME/omniwm/settings.toml`.
+        OmniWM settings written to {file}`$XDG_CONFIG_HOME/omniwm/settings.luau`.
 
-        Can be either an attribute set (serialized to TOML) or a path to an existing TOML file.
+        Can be either an attribute set (serialized to Luau) or a path to an existing TOML file.
 
         The given settings are deep-merged over the complete built-in defaults of the packaged OmniWM version, because OmniWM rejects a settings file that does not contain its full schema.
         Entries in `hotkeys` are merged per `id`; other lists (`workspaces`, `appRules`, monitor overrides) replace the defaults wholesale.
@@ -92,7 +92,7 @@ in
         "workspaceBar.iconOverrides"
       ];
       description = ''
-        Settings that OmniWM owns at runtime, as dot-separated paths into {file}`settings.toml`.
+        Settings that OmniWM owns at runtime, as dot-separated paths into {file}`settings.luau`.
 
         The whole file is regenerated on every activation, so a value set in the GUI is replaced by the built-in default.
         Each path listed here is read out of the file OmniWM currently has and layered back over the generated one instead.
@@ -106,10 +106,10 @@ in
       default = true;
       example = false;
       description = ''
-        Whether {file}`settings.toml` is deployed as a writable copy that OmniWM can update, instead of a read-only symlink into the Nix store.
+        Whether {file}`settings.luau` is deployed as a writable copy that OmniWM can update, instead of a read-only symlink into the Nix store.
 
         When true, changes made at runtime (GUI, monitor overrides) are overwritten on the next activation, except for the paths listed in `preserveSettings`.
-        The file is replaced only when its settings values differ from the generated ones, and the previous file is then kept as {file}`settings.toml.bak`.
+        The file is replaced only when its settings values differ from the generated ones, and the previous file is then kept as {file}`settings.luau.bak`.
 
         When false, OmniWM reports a persistent "Settings writes blocked" health warning and cannot persist runtime state or schema migrations.
       '';
@@ -155,7 +155,7 @@ in
         assertion = !managed || preserved.paths == [ ] || cfg.mutableSettings;
         message = ''
           programs.omniwm: preserveSettings requires mutableSettings = true.
-          With mutableSettings = false, settings.toml is a read-only symlink into the Nix store, so OmniWM never persists the values you are asking to preserve.'';
+          With mutableSettings = false, settings.luau is a read-only symlink into the Nix store, so OmniWM never persists the values you are asking to preserve.'';
       }
       {
         assertion = preserved.unknown == [ ];
@@ -199,7 +199,7 @@ in
 
     home.packages = [ cfg.package ];
 
-    xdg.configFile."omniwm/settings.toml" = lib.mkIf (managed && !cfg.mutableSettings) {
+    xdg.configFile."omniwm/settings.luau" = lib.mkIf (managed && !cfg.mutableSettings) {
       source = settingsFile;
     };
 
@@ -209,7 +209,7 @@ in
       # Run after linkGeneration so a store symlink from mutableSettings = false is already removed.
       lib.hm.dag.entryAfter [ "writeBoundary" "linkGeneration" ] ''
         ${deploySettings} ''${DRY_RUN:+--dry-run} \
-          ${settingsFile} ${settingsJson} ${lib.escapeShellArg "${config.xdg.configHome}/omniwm/settings.toml"} \
+          ${settingsFile} ${settingsJson} ${lib.escapeShellArg "${config.xdg.configHome}/omniwm/settings.luau"} \
           ${lib.escapeShellArg (builtins.toJSON preserved.paths)}
       ''
     );
