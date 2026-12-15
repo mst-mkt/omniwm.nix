@@ -25,11 +25,11 @@ let
       fromTOML (builtins.readFile cfg.settings);
 
   hotkeys = settingsLib.hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ]);
-  mergedSettings = settingsLib.merge defaultSettings userSettings;
+  fileSettings = settingsLib.fileSettings defaultSettings userSettings;
 
-  settingsFile = luauFormat.generate "omniwm-settings.luau" mergedSettings;
+  settingsFile = luauFormat.generate "omniwm-settings.luau" fileSettings;
   # Given a .toml file, nushell's `to toml` edits that file instead of writing the record afresh, and keeps its spacing (`[[monitorGapOverrides ]]`).
-  settingsJson = pkgs.writeText "omniwm-settings.json" (builtins.toJSON mergedSettings);
+  settingsJson = pkgs.writeText "omniwm-settings.json" (builtins.toJSON fileSettings);
   deploySettings = pkgs.writers.writeNu "omniwm-deploy-settings" ../../scripts/deploy-settings.nu;
 
   preserved = settingsLib.preserved defaultSettings userSettings cfg.preserveSettings;
@@ -72,8 +72,7 @@ in
 
         Can be either an attribute set (serialized to Luau) or a path to an existing TOML file.
 
-        The given settings are deep-merged over the complete built-in defaults of the packaged OmniWM version, because OmniWM rejects a settings file that does not contain its full schema.
-        Entries in `hotkeys` are merged per `id`; other lists (`workspaces`, `appRules`, monitor overrides) replace the defaults wholesale.
+        Entries in `hotkeys` are merged per `id` into the defaults of the packaged OmniWM version, so the hotkeys left out keep their default bindings.
 
         When `null` (the default), the settings file is not managed and can be edited freely via the GUI.
 

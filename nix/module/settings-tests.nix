@@ -2,7 +2,6 @@
 
 let
   settings = import ./settings.nix { inherit lib; };
-  template = lib.importJSON ../../settings-defaults.json;
 
   bind = id: binding: { inherit id binding; };
   defaultHotkeys = [
@@ -202,31 +201,16 @@ in
     expected = [ ];
   };
 
-  # merge
-  testMergeEmpty = {
-    expr = settings.merge defaultSettings { };
-    expected = defaultSettings;
-  };
-  testMergeDeep = {
-    expr = (settings.merge defaultSettings { general.updateChecksEnabled = false; }).general;
-    expected = {
-      updateChecksEnabled = false;
-      defaultLayoutType = "niri";
+  # fileSettings
+  testFileSettings = {
+    expr = settings.fileSettings defaultSettings {
+      schemaVersion = 1;
+      general.updateChecksEnabled = false;
     };
-  };
-  testMergeReplacesLists = {
-    expr = (settings.merge defaultSettings { workspaces = [ { name = "1"; } ]; }).workspaces;
-    expected = [ { name = "1"; } ];
-  };
-  testMergeIgnoresSchemaVersion = {
-    expr = (settings.merge defaultSettings { schemaVersion = 1; }).schemaVersion;
-    expected = 4;
-  };
-  testMergeHotkeys = {
-    expr =
-      bindingOf "focus.left"
-        (settings.merge defaultSettings { hotkeys = [ (bind "focus.left" "Option+Left") ]; }).hotkeys;
-    expected = "Option+Left";
+    expected = {
+      general.updateChecksEnabled = false;
+      hotkeys = defaultHotkeys;
+    };
   };
 
   # preserved
@@ -328,11 +312,5 @@ in
       "openApp.a b"
     ];
     expected = [ ];
-  };
-
-  # settings-defaults.json
-  testTemplateMergesToItself = {
-    expr = settings.merge template { } == template;
-    expected = true;
   };
 }
