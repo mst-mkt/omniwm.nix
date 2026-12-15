@@ -134,18 +134,12 @@ rec {
       unknownIds = unknownHotkeyIds knownIds userHotkeys;
     };
 
-  # deep-merge settings into the template, keep its schemaVersion
-  # { schemaVersion = 4; general = { animationsEnabled = true; ipcEnabled = false; }; hotkeys = [ ]; }
-  # { schemaVersion = 1; general.ipcEnabled = true; }
-  #   -> { schemaVersion = 4; general = { animationsEnabled = true; ipcEnabled = true; }; hotkeys = [ ]; }
-  merge =
+  # settings for the file: drop schemaVersion, merge hotkeys into the template's
+  # { hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; } { schemaVersion = 4; general.ipcEnabled = true; }
+  #   -> { general.ipcEnabled = true; hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; }
+  fileSettings =
     defaultSettings: userSettings:
-    lib.recursiveUpdate defaultSettings (
-      removeAttrs userSettings [
-        "hotkeys"
-        "schemaVersion"
-      ]
-    )
+    removeAttrs userSettings [ "schemaVersion" ]
     // {
       hotkeys = (hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ])).merged;
     };
