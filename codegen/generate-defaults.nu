@@ -48,7 +48,7 @@ def "main build" [work: path] {
   # `swift test --filter` still compiles every test, so remove upstream's.
   # Fixtures must stay because Package.swift declares it as a resource.
   rm Tests/OmniWMTests/**/*.swift
-  cp ($script_dir | path join "GenerateDefaultsTemplateTests.swift") Tests/OmniWMTests/
+  cp ($script_dir | path join "GenerateDefaultsTests.swift") Tests/OmniWMTests/
 
   # ~/.swiftly/bin/swift is a proxy that picks the toolchain from .swift-version in the checkout
   with-env {
@@ -57,7 +57,7 @@ def "main build" [work: path] {
     LIBRARY_PATH: (./Scripts/ghostty-preflight.sh print-library-dir)
   } {
     swift --version
-    swift test --filter GenerateDefaultsTemplateTests
+    swift test --filter GenerateDefaultsTests
   }
 
   open --raw $generated | $in + "\n" | save --force $out

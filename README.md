@@ -289,4 +289,4 @@ Parts of this flake draw on the following configurations.
 - GPL-2.0-only for the files derived from the [OmniWM](https://github.com/OmniNull/OmniWM) sources
   - `settings-defaults.toml`
   - `settings-defaults.json`
-  - `codegen/GenerateDefaultsTemplateTests.swift`
+  - `codegen/GenerateDefaultsTests.swift`

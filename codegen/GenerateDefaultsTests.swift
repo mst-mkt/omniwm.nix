@@ -7,10 +7,10 @@ import XCTest
 
 @testable import OmniWM
 
-final class GenerateDefaultsTemplateTests: XCTestCase {
-  func testWriteDefaultsTemplate() throws {
+final class GenerateDefaultsTests: XCTestCase {
+  func testWriteDefaults() throws {
     guard let outPath = ProcessInfo.processInfo.environment["OMNIWM_DEFAULTS_OUT"] else {
-      throw XCTSkip("OMNIWM_DEFAULTS_OUT is not set; template generation was not requested.")
+      throw XCTSkip("OMNIWM_DEFAULTS_OUT is not set; defaults generation was not requested.")
     }
     let model = SettingsFileModel(export: SettingsExport.defaults())
     let encoder = JSONEncoder()
