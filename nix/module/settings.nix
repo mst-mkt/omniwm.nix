@@ -3,7 +3,7 @@
 let
   # Hand-written from OmniWM's source, so recheck them whenever settings-defaults.json is regenerated.
 
-  # OmniWM's own migration renames these, but never runs because schemaVersion comes from the template.
+  # OmniWM rejects the entire settings file over any of these old ids.
   renamedHotkeyIds = {
     "setContainerPrimarySpan.decrease10Percent" = "resizeContainerPrimarySpan.shrink";
     "setContainerPrimarySpan.increase10Percent" = "resizeContainerPrimarySpan.grow";
@@ -119,7 +119,7 @@ rec {
     defaults: declared:
     let
       knownIds = map (hotkey: hotkey.id) defaults;
-      # renamed ones last, so mergeById prefers entries already using the new id, as OmniWM does
+      # renamed ones last, so mergeById prefers entries already using the new id
       userHotkeys = renameHotkeys declared;
       # known ones dropped, since the template has `openShellApp.example` and OmniWM rejects an id listed twice
       dynamicHotkeys = map (id: {

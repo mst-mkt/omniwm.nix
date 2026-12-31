@@ -111,7 +111,7 @@ in
         When true, changes made at runtime (GUI, monitor overrides) are overwritten on the next activation, except for the paths listed in `preserveSettings`.
         The file is replaced only when its settings values differ from the generated ones, and the previous file is then kept as {file}`settings.luau.bak`.
 
-        When false, OmniWM reports a persistent "Settings writes blocked" health warning and cannot persist runtime state or schema migrations.
+        When false, OmniWM cannot save changes made at runtime, and reports that settings writes are blocked when it tries.
       '';
     };
 
