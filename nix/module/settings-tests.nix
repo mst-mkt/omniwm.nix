@@ -292,7 +292,7 @@ in
   };
   testIsDynamicHotkeyIdRejectsWorkspaceNumbers = {
     expr = builtins.filter settings.isDynamicHotkeyId [
-      # in the template
+      # in the defaults
       "switchWorkspace.8"
       # leading zero
       "switchWorkspace.09"

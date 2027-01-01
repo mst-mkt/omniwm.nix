@@ -13,14 +13,14 @@ let
     "setWindowSecondarySpan.increase10Percent" = "resizeWindowSecondarySpan.grow";
   };
 
-  # `switchWorkspace.9` is workspace 10; `.0` to `.8` are in the template.
+  # `switchWorkspace.9` is workspace 10; `.0` to `.8` are in the defaults.
   # Narrower than OmniWM's own checks, because OmniWM rejects the entire settings file over a single invalid id.
   dynamicHotkeyIdPatterns = [
     "(switchWorkspace|moveToWorkspace|moveColumnToWorkspace)\\.(9|[1-9][0-9]{1,17})"
     "(toggleShellWidget|openApp|openShellApp|newShellAppWindow)\\.[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
   ];
 
-  # Absent from the template, yet valid in preserveSettings.
+  # Absent from the defaults, yet valid in preserveSettings.
   optionalSettingPaths = [
     "borders.darkColor"
     "borders.glow"
@@ -106,7 +106,7 @@ rec {
       ) entries
     );
 
-  # merge settings.hotkeys into the template's per id, and report problems
+  # merge settings.hotkeys into the default ones per id, and report problems
   # [ { id = "resizeWindowPrimarySpan.shrink"; binding = "Unassigned"; } ]
   # [ { id = "setWindowPrimarySpan.decrease10Percent"; binding = "Option+Minus"; } { id = "openApp.foo"; } { id = "focus.up"; } ]
   #   -> {
@@ -121,7 +121,7 @@ rec {
       knownIds = map (hotkey: hotkey.id) defaults;
       # renamed ones last, so mergeById prefers entries already using the new id
       userHotkeys = renameHotkeys declared;
-      # known ones dropped, since the template has `openShellApp.example` and OmniWM rejects an id listed twice
+      # known ones dropped, since the defaults have `openShellApp.example` and OmniWM rejects an id listed twice
       dynamicHotkeys = map (id: {
         inherit id;
         binding = "Unassigned";
