@@ -174,7 +174,7 @@ in
 
     # same shape as assertions, kept when `condition` holds
     warnings = map (warning: warning.message) (
-      builtins.filter (warning: warning.condition) (
+      builtins.filter (warning: warning.condition or true) (
         [
           {
             condition = !managed && preserved.paths != [ ];
@@ -190,7 +190,6 @@ in
           }
         ]
         ++ map (rename: {
-          condition = managed;
           message = "programs.omniwm: the hotkey id `${rename.from}` in settings.hotkeys has been renamed to `${rename.to}`.";
         }) hotkeys.renamed
       )
