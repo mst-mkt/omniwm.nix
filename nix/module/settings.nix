@@ -20,6 +20,31 @@ let
     "(toggleShellWidget|openApp|openShellApp|newShellAppWindow)\\.[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
   ];
 
+  # OmniWM rejects the entire settings file over any of these removed keys.
+  retiredSettingPaths = {
+    "appearance.mode" = {
+      version = "0.9.0";
+    };
+    "gestures.adoptNativeMoveAcrossDisplays" = {
+      version = "0.9.0";
+    };
+    "gestures.adoptNativeResize" = {
+      version = "0.9.0";
+    };
+    "gestures.mouseMoveModifierKey" = {
+      version = "0.9.0";
+    };
+    "gestures.mouseResizeModifierKey" = {
+      version = "0.9.0";
+    };
+    "gestures.resizePreviewStyle" = {
+      version = "0.9.0";
+    };
+    "schemaVersion" = {
+      version = "0.9.0";
+    };
+  };
+
   # Absent from the defaults, yet valid in preserveSettings.
   optionalSettingPaths = [
     "borders.darkColor"
@@ -134,12 +159,37 @@ rec {
       unknownIds = unknownHotkeyIds knownIds userHotkeys;
     };
 
-  # drop schemaVersion, apply the defaults where OmniWM does not
-  # { hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; } { schemaVersion = 4; general.ipcEnabled = true; }
+  # find retired paths in settings, with the version that removed them
+  # { schemaVersion = 4; appearance.mode = "dark"; }
+  #   -> [ { path = "appearance.mode"; version = "0.9.0"; } { path = "schemaVersion"; version = "0.9.0"; } ]
+  findRetiredPaths =
+    settings:
+    lib.mapAttrsToList (path: entry: { inherit path; } // entry) (
+      lib.filterAttrs (path: _: hasPath settings path) retiredSettingPaths
+    );
+
+  # drop the given paths
+  # [ "appearance.mode" ] { appearance = { mode = "dark"; tabRailAppIcons = true; }; }
+  #   -> { appearance.tabRailAppIcons = true; }
+  removePaths =
+    names: settings:
+    lib.updateManyAttrsByPath (map (
+      name:
+      let
+        path = lib.splitString "." name;
+      in
+      {
+        path = lib.init path;
+        update = attrs: removeAttrs attrs [ (lib.last path) ];
+      }
+    ) names) settings;
+
+  # apply the defaults where OmniWM does not
+  # { hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; } { general.ipcEnabled = true; }
   #   -> { general.ipcEnabled = true; hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; }
   fileSettings =
     defaultSettings: userSettings:
-    removeAttrs userSettings [ "schemaVersion" ]
+    userSettings
     // {
       hotkeys = (hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ])).merged;
     };

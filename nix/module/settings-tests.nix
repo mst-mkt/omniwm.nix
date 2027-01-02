@@ -201,10 +201,53 @@ in
     expected = [ ];
   };
 
+  # findRetiredPaths
+  testFindRetiredPaths = {
+    expr = settings.findRetiredPaths {
+      schemaVersion = 4;
+      appearance = {
+        mode = "dark";
+        tabRailAppIcons = true;
+      };
+      general.updateChecksEnabled = false;
+    };
+    expected = [
+      {
+        path = "appearance.mode";
+        version = "0.9.0";
+      }
+      {
+        path = "schemaVersion";
+        version = "0.9.0";
+      }
+    ];
+  };
+
+  # removePaths
+  testRemovePaths = {
+    expr =
+      settings.removePaths
+        [
+          "schemaVersion"
+          "appearance.mode"
+        ]
+        {
+          schemaVersion = 4;
+          appearance = {
+            mode = "dark";
+            tabRailAppIcons = true;
+          };
+          general.updateChecksEnabled = false;
+        };
+    expected = {
+      appearance.tabRailAppIcons = true;
+      general.updateChecksEnabled = false;
+    };
+  };
+
   # fileSettings
   testFileSettings = {
     expr = settings.fileSettings defaultSettings {
-      schemaVersion = 1;
       general.updateChecksEnabled = false;
       hotkeys = [ (bind "focus.left" "Option+Left") ];
     };
