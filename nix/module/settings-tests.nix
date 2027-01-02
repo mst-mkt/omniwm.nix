@@ -201,10 +201,59 @@ in
     expected = [ ];
   };
 
+  # findRetiredPaths
+  testFindRetiredPaths = {
+    expr = settings.findRetiredPaths {
+      schemaVersion = 4;
+      appearance = {
+        mode = "dark";
+        tabRailAppIcons = true;
+      };
+      general.updateChecksEnabled = false;
+      monitorRoutingOverrides = [ ];
+    };
+    expected = [
+      {
+        path = "appearance.mode";
+        version = "0.9.0";
+      }
+      {
+        path = "monitorRoutingOverrides";
+        version = "0.6.9";
+        movedTo = "routing.arrangements";
+      }
+      {
+        path = "schemaVersion";
+        version = "0.9.0";
+      }
+    ];
+  };
+
+  # removePaths
+  testRemovePaths = {
+    expr =
+      settings.removePaths
+        [
+          "schemaVersion"
+          "appearance.mode"
+        ]
+        {
+          schemaVersion = 4;
+          appearance = {
+            mode = "dark";
+            tabRailAppIcons = true;
+          };
+          general.updateChecksEnabled = false;
+        };
+    expected = {
+      appearance.tabRailAppIcons = true;
+      general.updateChecksEnabled = false;
+    };
+  };
+
   # fileSettings
   testFileSettings = {
     expr = settings.fileSettings defaultSettings {
-      schemaVersion = 1;
       general.updateChecksEnabled = false;
       hotkeys = [ (bind "focus.left" "Option+Left") ];
     };
@@ -233,6 +282,25 @@ in
         "updateChecksEnabled"
       ]
       [ "monitors" ]
+    ];
+  };
+  testPreservedRetiredPaths = {
+    expr =
+      (settings.preserved defaultSettings { } [
+        "general.updateChecksEnabled"
+        "appearance.mode"
+        "monitorRoutingOverrides"
+      ]).retiredPaths;
+    expected = [
+      {
+        path = "appearance.mode";
+        version = "0.9.0";
+      }
+      {
+        path = "monitorRoutingOverrides";
+        version = "0.6.9";
+        movedTo = "routing.arrangements";
+      }
     ];
   };
   testPreservedUnknown = {

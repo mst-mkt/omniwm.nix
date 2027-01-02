@@ -20,6 +20,35 @@ let
     "(toggleShellWidget|openApp|openShellApp|newShellAppWindow)\\.[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
   ];
 
+  # OmniWM rejects the entire settings file over any of these removed keys.
+  retiredSettingPaths = {
+    "appearance.mode" = {
+      version = "0.9.0";
+    };
+    "gestures.adoptNativeMoveAcrossDisplays" = {
+      version = "0.9.0";
+    };
+    "gestures.adoptNativeResize" = {
+      version = "0.9.0";
+    };
+    "gestures.mouseMoveModifierKey" = {
+      version = "0.9.0";
+    };
+    "gestures.mouseResizeModifierKey" = {
+      version = "0.9.0";
+    };
+    "gestures.resizePreviewStyle" = {
+      version = "0.9.0";
+    };
+    "monitorRoutingOverrides" = {
+      version = "0.6.9";
+      movedTo = "routing.arrangements";
+    };
+    "schemaVersion" = {
+      version = "0.9.0";
+    };
+  };
+
   # Absent from the defaults, yet valid in preserveSettings.
   optionalSettingPaths = [
     "borders.darkColor"
@@ -134,26 +163,59 @@ rec {
       unknownIds = unknownHotkeyIds knownIds userHotkeys;
     };
 
-  # drop schemaVersion, apply the defaults where OmniWM does not
-  # { hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; } { schemaVersion = 4; general.ipcEnabled = true; }
+  # find retired paths in settings, with the version that removed them and where they moved, if anywhere
+  # { schemaVersion = 4; monitorRoutingOverrides = [ ]; }
+  #   -> [ { path = "monitorRoutingOverrides"; version = "0.6.9"; movedTo = "routing.arrangements"; } { path = "schemaVersion"; version = "0.9.0"; } ]
+  findRetiredPaths =
+    settings:
+    lib.mapAttrsToList (path: entry: { inherit path; } // entry) (
+      lib.filterAttrs (path: _: hasPath settings path) retiredSettingPaths
+    );
+
+  # drop the given paths
+  # [ "appearance.mode" ] { appearance = { mode = "dark"; tabRailAppIcons = true; }; }
+  #   -> { appearance.tabRailAppIcons = true; }
+  removePaths =
+    names: settings:
+    lib.updateManyAttrsByPath (map (
+      name:
+      let
+        path = lib.splitString "." name;
+      in
+      {
+        path = lib.init path;
+        update = attrs: removeAttrs attrs [ (lib.last path) ];
+      }
+    ) names) settings;
+
+  # apply the defaults where OmniWM does not
+  # { hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; } { general.ipcEnabled = true; }
   #   -> { general.ipcEnabled = true; hotkeys = [ { id = "focus.left"; binding = "Option+H"; } ]; }
   fileSettings =
     defaultSettings: userSettings:
-    removeAttrs userSettings [ "schemaVersion" ]
+    userSettings
     // {
       hotkeys = (hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ])).merged;
     };
 
-  # split paths, drop schemaVersion, find ones unknown or also in settings
+  # split paths, drop retired ones, find ones unknown or also in settings
   # { general.ipcEnabled = false; } { general.ipcEnabled = true; } [ "general.ipcEnabled" "schemaVersion" "foo" ]
-  #   -> { paths = [ [ "general" "ipcEnabled" ] [ "foo" ] ]; unknown = [ "foo" ]; declared = [ "general.ipcEnabled" ]; }
+  #   -> {
+  #     paths = [ [ "general" "ipcEnabled" ] [ "foo" ] ];
+  #     retiredPaths = [ { path = "schemaVersion"; version = "0.9.0"; } ];
+  #     unknown = [ "foo" ];
+  #     declared = [ "general.ipcEnabled" ];
+  #   }
   preserved =
     defaultSettings: userSettings: names:
     let
-      kept = builtins.filter (name: name != "schemaVersion") names;
+      kept = builtins.filter (name: !(retiredSettingPaths ? ${name})) names;
     in
     {
       paths = map (lib.splitString ".") kept;
+      retiredPaths = lib.mapAttrsToList (path: entry: { inherit path; } // entry) (
+        lib.filterAttrs (path: _: builtins.elem path names) retiredSettingPaths
+      );
       unknown = builtins.filter (
         name: !(builtins.elem name optionalSettingPaths) && !(hasPath defaultSettings name)
       ) kept;

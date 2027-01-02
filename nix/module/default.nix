@@ -25,7 +25,10 @@ let
       fromTOML (builtins.readFile cfg.settings);
 
   hotkeys = settingsLib.hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ]);
-  fileSettings = settingsLib.fileSettings defaultSettings userSettings;
+  retiredPaths = settingsLib.findRetiredPaths userSettings;
+  fileSettings = settingsLib.fileSettings defaultSettings (
+    settingsLib.removePaths (map (retired: retired.path) retiredPaths) userSettings
+  );
 
   settingsFile = luauFormat.generate "omniwm-settings.luau" fileSettings;
   # Given a .toml file, nushell's `to toml` edits that file instead of writing the record afresh, and keeps its spacing (`[[monitorGapOverrides ]]`).
@@ -174,23 +177,24 @@ in
 
     # same shape as assertions, kept when `condition` holds
     warnings = map (warning: warning.message) (
-      builtins.filter (warning: warning.condition) (
+      builtins.filter (warning: warning.condition or true) (
         [
           {
             condition = !managed && preserved.paths != [ ];
             message = "programs.omniwm: preserveSettings has no effect while settings is null, because the settings file is left unmanaged and nothing overwrites it.";
           }
-          {
-            condition = managed && userSettings ? schemaVersion;
-            message = "programs.omniwm: settings.schemaVersion is set, but it is managed by OmniWM (schema migrations) and will be ignored. Remove it from your settings.";
-          }
-          {
-            condition = managed && userSettings ? monitorRoutingOverrides;
-            message = "programs.omniwm: settings.monitorRoutingOverrides was removed in OmniWM 0.6.9 (settings schema 3) and will be ignored. Move the entries to settings.routing.arrangements.";
-          }
         ]
+        ++ map (retired: {
+          message =
+            "programs.omniwm: settings.${retired.path} was removed in OmniWM ${retired.version} and is left out of settings.luau. Remove it from your settings."
+            + lib.optionalString (retired ? movedTo) " Its entries now go in settings.${retired.movedTo}.";
+        }) retiredPaths
+        ++ map (retired: {
+          message =
+            "programs.omniwm: ${retired.path} in preserveSettings was removed in OmniWM ${retired.version} and is ignored. Remove it from preserveSettings."
+            + lib.optionalString (retired ? movedTo) " Its entries now go in ${retired.movedTo}.";
+        }) preserved.retiredPaths
         ++ map (rename: {
-          condition = managed;
           message = "programs.omniwm: the hotkey id `${rename.from}` in settings.hotkeys has been renamed to `${rename.to}`.";
         }) hotkeys.renamed
       )
