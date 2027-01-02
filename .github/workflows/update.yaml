@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       regenerate:
-        description: "Regenerate settings-defaults.toml even without a version change"
+        description: "Regenerate settings-defaults.json even without a version change"
         type: boolean
         default: false
 
@@ -44,14 +44,14 @@ jobs:
       - name: Build the updated package
         if: steps.bump.outputs.old != steps.bump.outputs.new
         run: nix build .#omniwm
-      - name: Decide whether to regenerate the template
+      - name: Decide whether to regenerate the defaults
         id: plan
         env:
           FORCE_REGEN: ${{ inputs.regenerate }}
         run: |
           regen=false
           git diff --quiet || regen=true
-          if [ ! -f settings-defaults.toml ]; then regen=true; fi
+          if [ ! -f settings-defaults.json ]; then regen=true; fi
           if [ "$FORCE_REGEN" = "true" ]; then regen=true; fi
           echo "regen=$regen" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7.0.2
@@ -94,20 +94,22 @@ jobs:
           sw_vers
           xcodebuild -version
           nix run --inputs-from . nixpkgs#nushell -- codegen/generate-defaults.nu build "$RUNNER_TEMP/omniwm"
-      - name: Validate template
+      - name: Validate defaults
         run: |
           nix eval --impure --expr \
-            'let t = builtins.fromTOML (builtins.readFile ./settings-defaults.toml); in assert t ? schemaVersion && t ? hotkeys && t.hotkeys != [ ]; "ok"'
+            'let t = builtins.fromJSON (builtins.readFile ./settings-defaults.json); in assert t ? general && t ? hotkeys && t.hotkeys != [ ]; "ok"'
       - name: Detect a schema change
         id: schema
         run: |
-          changed=false
-          if git diff -U0 -- settings-defaults.toml | grep -q '^[+-]schemaVersion[[:space:]]*='; then changed=true; fi
+          schema() { jq -c '{keys: ([paths | map(strings) | join(".")] | unique), hotkeys: ([.hotkeys[].id] | sort)}'; }
+          old=$(git show HEAD:settings-defaults.json 2>/dev/null | schema)
+          new=$(schema < settings-defaults.json)
+          if [ "$old" = "$new" ]; then changed=false; else changed=true; fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: template
-          path: settings-defaults.toml
+          name: defaults
+          path: settings-defaults.json
 
   publish:
     needs: [update, generate]
@@ -132,7 +134,7 @@ jobs:
       - uses: actions/download-artifact@v8.0.2
         if: needs.generate.result == 'success'
         with:
-          name: template
+          name: defaults
           path: .
       - name: Configure git
         run: |
@@ -152,7 +154,7 @@ jobs:
           git commit -m "chore: update omniwm ($OLD -> $NEW, settings schema change)"
           git push --force origin HEAD:update/schema-change
           if [ "$(gh pr list --head update/schema-change --state open --json number --jq length)" = 0 ]; then
-            gh pr create --base main --head update/schema-change --title "Update omniwm ($OLD -> $NEW, settings schema change)" --body "The settings schema version changed; review the template diff before merging."
+            gh pr create --base main --head update/schema-change --title "Update omniwm ($OLD -> $NEW, settings schema change)" --body "The settings schema changed; review the settings-defaults.json diff before merging."
           fi
 
   report-failure:
