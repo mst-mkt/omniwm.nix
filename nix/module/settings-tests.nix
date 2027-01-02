@@ -2,7 +2,7 @@
 
 let
   settings = import ./settings.nix { inherit lib; };
-  template = fromTOML (builtins.readFile ../../settings-defaults.toml);
+  template = lib.importJSON ../../settings-defaults.json;
 
   bind = id: binding: { inherit id binding; };
   defaultHotkeys = [
@@ -292,7 +292,7 @@ in
   };
   testIsDynamicHotkeyIdRejectsWorkspaceNumbers = {
     expr = builtins.filter settings.isDynamicHotkeyId [
-      # in the template
+      # in the defaults
       "switchWorkspace.8"
       # leading zero
       "switchWorkspace.09"
@@ -330,7 +330,7 @@ in
     expected = [ ];
   };
 
-  # settings-defaults.toml
+  # settings-defaults.json
   testTemplateMergesToItself = {
     expr = settings.merge template { } == template;
     expected = true;
