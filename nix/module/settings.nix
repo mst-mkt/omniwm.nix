@@ -40,6 +40,10 @@ let
     "gestures.resizePreviewStyle" = {
       version = "0.9.0";
     };
+    "monitorRoutingOverrides" = {
+      version = "0.6.9";
+      movedTo = "routing.arrangements";
+    };
     "schemaVersion" = {
       version = "0.9.0";
     };
@@ -159,9 +163,9 @@ rec {
       unknownIds = unknownHotkeyIds knownIds userHotkeys;
     };
 
-  # find retired paths in settings, with the version that removed them
-  # { schemaVersion = 4; appearance.mode = "dark"; }
-  #   -> [ { path = "appearance.mode"; version = "0.9.0"; } { path = "schemaVersion"; version = "0.9.0"; } ]
+  # find retired paths in settings, with the version that removed them and where they moved, if anywhere
+  # { schemaVersion = 4; monitorRoutingOverrides = [ ]; }
+  #   -> [ { path = "monitorRoutingOverrides"; version = "0.6.9"; movedTo = "routing.arrangements"; } { path = "schemaVersion"; version = "0.9.0"; } ]
   findRetiredPaths =
     settings:
     lib.mapAttrsToList (path: entry: { inherit path; } // entry) (

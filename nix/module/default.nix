@@ -183,13 +183,11 @@ in
             condition = !managed && preserved.paths != [ ];
             message = "programs.omniwm: preserveSettings has no effect while settings is null, because the settings file is left unmanaged and nothing overwrites it.";
           }
-          {
-            condition = managed && userSettings ? monitorRoutingOverrides;
-            message = "programs.omniwm: settings.monitorRoutingOverrides was removed in OmniWM 0.6.9 (settings schema 3) and will be ignored. Move the entries to settings.routing.arrangements.";
-          }
         ]
         ++ map (retired: {
-          message = "programs.omniwm: settings.${retired.path} was removed in OmniWM ${retired.version} and is left out of settings.luau. Remove it from your settings.";
+          message =
+            "programs.omniwm: settings.${retired.path} was removed in OmniWM ${retired.version} and is left out of settings.luau. Remove it from your settings."
+            + lib.optionalString (retired ? movedTo) " Its entries now go in settings.${retired.movedTo}.";
         }) retiredPaths
         ++ map (rename: {
           message = "programs.omniwm: the hotkey id `${rename.from}` in settings.hotkeys has been renamed to `${rename.to}`.";

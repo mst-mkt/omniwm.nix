@@ -210,11 +210,17 @@ in
         tabRailAppIcons = true;
       };
       general.updateChecksEnabled = false;
+      monitorRoutingOverrides = [ ];
     };
     expected = [
       {
         path = "appearance.mode";
         version = "0.9.0";
+      }
+      {
+        path = "monitorRoutingOverrides";
+        version = "0.6.9";
+        movedTo = "routing.arrangements";
       }
       {
         path = "schemaVersion";
