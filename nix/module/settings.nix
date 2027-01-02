@@ -198,16 +198,24 @@ rec {
       hotkeys = (hotkeys defaultSettings.hotkeys (userSettings.hotkeys or [ ])).merged;
     };
 
-  # split paths, drop schemaVersion, find ones unknown or also in settings
+  # split paths, drop retired ones, find ones unknown or also in settings
   # { general.ipcEnabled = false; } { general.ipcEnabled = true; } [ "general.ipcEnabled" "schemaVersion" "foo" ]
-  #   -> { paths = [ [ "general" "ipcEnabled" ] [ "foo" ] ]; unknown = [ "foo" ]; declared = [ "general.ipcEnabled" ]; }
+  #   -> {
+  #     paths = [ [ "general" "ipcEnabled" ] [ "foo" ] ];
+  #     retiredPaths = [ { path = "schemaVersion"; version = "0.9.0"; } ];
+  #     unknown = [ "foo" ];
+  #     declared = [ "general.ipcEnabled" ];
+  #   }
   preserved =
     defaultSettings: userSettings: names:
     let
-      kept = builtins.filter (name: name != "schemaVersion") names;
+      kept = builtins.filter (name: !(retiredSettingPaths ? ${name})) names;
     in
     {
       paths = map (lib.splitString ".") kept;
+      retiredPaths = lib.mapAttrsToList (path: entry: { inherit path; } // entry) (
+        lib.filterAttrs (path: _: builtins.elem path names) retiredSettingPaths
+      );
       unknown = builtins.filter (
         name: !(builtins.elem name optionalSettingPaths) && !(hasPath defaultSettings name)
       ) kept;

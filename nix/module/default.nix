@@ -189,6 +189,11 @@ in
             "programs.omniwm: settings.${retired.path} was removed in OmniWM ${retired.version} and is left out of settings.luau. Remove it from your settings."
             + lib.optionalString (retired ? movedTo) " Its entries now go in settings.${retired.movedTo}.";
         }) retiredPaths
+        ++ map (retired: {
+          message =
+            "programs.omniwm: ${retired.path} in preserveSettings was removed in OmniWM ${retired.version} and is ignored. Remove it from preserveSettings."
+            + lib.optionalString (retired ? movedTo) " Its entries now go in ${retired.movedTo}.";
+        }) preserved.retiredPaths
         ++ map (rename: {
           message = "programs.omniwm: the hotkey id `${rename.from}` in settings.hotkeys has been renamed to `${rename.to}`.";
         }) hotkeys.renamed

@@ -284,6 +284,25 @@ in
       [ "monitors" ]
     ];
   };
+  testPreservedRetiredPaths = {
+    expr =
+      (settings.preserved defaultSettings { } [
+        "general.updateChecksEnabled"
+        "appearance.mode"
+        "monitorRoutingOverrides"
+      ]).retiredPaths;
+    expected = [
+      {
+        path = "appearance.mode";
+        version = "0.9.0";
+      }
+      {
+        path = "monitorRoutingOverrides";
+        version = "0.6.9";
+        movedTo = "routing.arrangements";
+      }
+    ];
+  };
   testPreservedUnknown = {
     expr =
       (settings.preserved defaultSettings { } [
